@@ -19,6 +19,7 @@ import sys
 import math
 import platform
 import logging
+from artisanlib.myspresso_i18n import t
 from collections.abc import Callable
 from typing import override, Final, cast, Any, TYPE_CHECKING
 
@@ -214,7 +215,7 @@ def _make_grains_card(beansedit: QWidget) -> QWidget:
     inner.setSpacing(8)
 
     # Kicker label "LOT SÉLECTIONNÉ" in red-brick uppercase.
-    kicker = QLabel('LOT SÉLECTIONNÉ')
+    kicker = QLabel(t('LOT SÉLECTIONNÉ', 'SELECTED LOT'))
     kicker.setStyleSheet(
         'QLabel { font-size: 10px; font-weight: 700; color: #C66459;'
         ' letter-spacing: 0.8px; background: transparent; }'
@@ -1916,10 +1917,11 @@ class editGraphDlg(ArtisanResizeablDialog):
         _ms_header_layout.addWidget(_ms_icon)
         _ms_title_block = QVBoxLayout()
         _ms_title_block.setSpacing(2)
-        _ms_title = QLabel('Propriétés de la torréfaction')
+        _ms_title = QLabel(t('Propriétés de la torréfaction', 'Roast properties'))
         _ms_title.setProperty('role', 'dialogTitle')
         _ms_subtitle = QLabel(
-            'Renseigne les informations du roast avant ou pendant la session.'
+            t('Renseigne les informations du roast avant ou pendant la session.',
+              'Fill in the roast details before or during the session.')
         )
         _ms_subtitle.setProperty('role', 'dialogSubtitle')
         _ms_title_block.addWidget(_ms_title)
@@ -3151,7 +3153,7 @@ class editGraphDlg(ArtisanResizeablDialog):
             self.plus_lot_value = QLineEdit()
             self.plus_lot_value.setReadOnly(True)
             self.plus_lot_value.setPlaceholderText('—')
-            self.plus_lot_value.setToolTip(QApplication.translate('Tooltip', 'N° de lot du café vert'))
+            self.plus_lot_value.setToolTip(t('N° de lot du café vert', 'Green coffee lot number'))
             self.plus_lot_value.setMaximumWidth(150)
             self.plus_lot_value.setStyleSheet(
                 f'QLineEdit {{ background-color: {tok.bg_raised};'
@@ -3190,7 +3192,7 @@ class editGraphDlg(ArtisanResizeablDialog):
         root.addLayout(id_grid)
 
         # ── 02 · POIDS & GRAINS ───────────────────────────────────────────
-        root.addWidget(_make_roast_section('02', 'Poids & Grains'))
+        root.addWidget(_make_roast_section('02', t('Poids & Grains', 'Weight & Beans')))
 
         pg = QGridLayout()
         pg.setHorizontalSpacing(12)
@@ -3201,8 +3203,8 @@ class editGraphDlg(ArtisanResizeablDialog):
         # Right half columns: 5=label  6=val1  7=val2  8=suffix
         pg.setColumnMinimumWidth(4, 32)  # gutter
 
-        pg.addWidget(_col_header('Vert'), 0, 1)
-        pg.addWidget(_col_header('Torréfié'), 0, 2)
+        pg.addWidget(_col_header(t('Vert', 'Green')), 0, 1)
+        pg.addWidget(_col_header(t('Torréfié', 'Roasted')), 0, 2)
 
         # Poids (weight in/out + units combo + bag count)
         pg.addWidget(_field_label(QApplication.translate('Label', 'Weight')), 1, 0)
@@ -3292,8 +3294,8 @@ class editGraphDlg(ArtisanResizeablDialog):
         pg.addWidget(beans_temp_box, 2, 7, 1, 2)
 
         # Sub-headers: ENTIER / MOULU + Couleur row
-        pg.addWidget(_col_header('Entier'), 6, 1)
-        pg.addWidget(_col_header('Moulu'), 6, 2)
+        pg.addWidget(_col_header(t('Entier', 'Whole')), 6, 1)
+        pg.addWidget(_col_header(t('Moulu', 'Ground')), 6, 2)
 
         pg.addWidget(_field_label(QApplication.translate('Label', 'Color')), 7, 0)
         pg.addWidget(self.whole_color_edit, 7, 1)
@@ -3304,18 +3306,18 @@ class editGraphDlg(ArtisanResizeablDialog):
         root.addLayout(pg)
 
         # ── 03 · CONDITIONS AMBIANTES ─────────────────────────────────────
-        root.addWidget(_make_roast_section('03', 'Conditions ambiantes'))
+        root.addWidget(_make_roast_section('03', t('Conditions ambiantes', 'Ambient conditions')))
 
         amb = QGridLayout()
         amb.setHorizontalSpacing(12)
         amb.setVerticalSpacing(6)
         amb.setContentsMargins(0, 4, 0, 0)
 
-        amb.addWidget(_col_header('Humidité'), 0, 1)
-        amb.addWidget(_col_header('Température'), 0, 2)
-        amb.addWidget(_col_header('Pression'), 0, 3)
+        amb.addWidget(_col_header(t('Humidité', 'Humidity')), 0, 1)
+        amb.addWidget(_col_header(t('Température', 'Temperature')), 0, 2)
+        amb.addWidget(_col_header(t('Pression', 'Pressure')), 0, 3)
 
-        amb.addWidget(_field_label(QApplication.translate('Label', 'Mesures')), 1, 0)
+        amb.addWidget(_field_label(t('Mesures', 'Measurements')), 1, 0)
         # humidity + % suffix
         amb.addWidget(_wrap_input_with_suffix(self.ambient_humidity_edit, '%'), 1, 1)
         amb.addWidget(_wrap_input_with_suffix(self.ambientedit, _temp_unit), 1, 2)

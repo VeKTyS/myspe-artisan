@@ -17,6 +17,8 @@ length actually changes.
 
 from __future__ import annotations
 
+from artisanlib.myspresso_i18n import t
+
 from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import Qt, QTimer
@@ -67,13 +69,13 @@ class MySpressoEventLog(QFrame):
         self._list.setVisible(False)
 
         # ── Footer bar (always visible) ─────────────────────────────────────
-        self._toggle = QPushButton('▸  Historique')
+        self._toggle = QPushButton('▸  ' + t('Historique', 'History'))
         self._toggle.setObjectName('MysEventLogToggle')
         self._toggle.setCursor(Qt.CursorShape.PointingHandCursor)
         self._toggle.setFlat(True)
         self._toggle.clicked.connect(self._toggle_history)
 
-        self._summary = QLabel('TORRÉFACTION · —')
+        self._summary = QLabel(t('TORRÉFACTION', 'ROAST') + ' · —')
 
         footer = QHBoxLayout()
         footer.setContentsMargins(20, 6, 20, 6)
@@ -162,7 +164,7 @@ class MySpressoEventLog(QFrame):
     def _toggle_history(self) -> None:
         show = not self._list.isVisible()
         self._list.setVisible(show)
-        self._toggle.setText(('▾  ' if show else '▸  ') + 'Historique')
+        self._toggle.setText(('▾  ' if show else '▸  ') + t('Historique', 'History'))
         sp = self._splitter
         idx = self._splitter_index
         if sp is None or idx < 0:
@@ -217,11 +219,11 @@ class MySpressoEventLog(QFrame):
             green = float(weight[0]) if weight and weight[0] else 0
             unit = weight[2] if len(weight) > 2 else 'kg'
             if green:
-                green_str = f'{green:.2f} {unit} vert'
+                green_str = f'{green:.2f} {unit} ' + t('vert', 'green')
         except Exception:  # noqa: BLE001
             pass
 
-        summary = f'TORRÉFACTION · {date_str} · {elapsed_str} écoulé'
+        summary = t(f'TORRÉFACTION · {date_str} · {elapsed_str} écoulé', f'ROAST · {date_str} · {elapsed_str} elapsed')
         if green_str:
             summary += f' · {green_str}'
         self._summary.setText(summary)

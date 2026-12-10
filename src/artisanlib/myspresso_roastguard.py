@@ -27,6 +27,8 @@ Read-only on qmc; never blocks the sampling loop.
 
 from __future__ import annotations
 
+from artisanlib.myspresso_i18n import display, t
+
 import json
 import logging
 import threading
@@ -54,7 +56,7 @@ class RoastGuardBanner(QFrame):
         self.setObjectName('MysRoastGuardBanner')
         self._label = QLabel('')
         self._label.setWordWrap(True)
-        self._dismiss = QPushButton('Ignorer')
+        self._dismiss = QPushButton(t('Ignorer', 'Dismiss'))
         self._dismiss.setCursor(Qt.CursorShape.PointingHandCursor)
         self._dismiss.clicked.connect(self.hide)
         lay = QHBoxLayout(self)
@@ -89,7 +91,7 @@ class RoastGuardBanner(QFrame):
         self._apply_theme()
 
     def show_alert(self, message: str) -> None:
-        self._label.setText(f'⚠ ROASTGUARD — {message}')
+        self._label.setText(f'⚠ ROASTGUARD — {display(message)}')
         self.show()
 
 
@@ -265,7 +267,7 @@ class RoastGuard(QFrame):
             self.banner.show_alert(message)
         if aw is not None:
             try:
-                aw.sendmessage(f'RoastGuard : {message}')
+                aw.sendmessage(f'RoastGuard : {display(message)}')
             except Exception:  # noqa: BLE001
                 pass
         if severity == 'critical':

@@ -246,6 +246,7 @@ from artisanlib.util import (appFrozen, uchr, decodeLocal, decodeLocalStrict, en
         eventtime2string, toDim, signature_message, rec_int_to_float)
 
 from artisanlib.qtsingleapplication import QtSingleApplication
+from artisanlib.myspresso_i18n import t as _mys_t, set_locale as _mys_set_locale
 
 
 
@@ -2896,7 +2897,7 @@ class ApplicationWindow(QMainWindow):
 
         # MySpresso fork: manual push of the current roast (bypasses CHARGE+DROP gate)
         self.pushRoastToMyspressoAction = QAction(
-            QApplication.translate('Menu', 'Envoyer la torréfaction sur MySpresso'),
+            _mys_t('Envoyer la torréfaction sur MySpresso', 'Send the roast to MySpresso'),
             self,
         )
         self.pushRoastToMyspressoAction.triggered.connect(self._pushRoastToMyspresso)
@@ -3277,19 +3278,19 @@ class ApplicationWindow(QMainWindow):
 
         #create 1C START, 1C END, 2C START and 2C END buttons
         # MySpresso: single-line French chips per the validated mockup
-        self.buttonFCs: MinorEventPushButton = MinorEventPushButton('DÉBUT 1C')
+        self.buttonFCs: MinorEventPushButton = MinorEventPushButton(_mys_t('DÉBUT 1C', 'FC START'))
         self.buttonFCs.setToolTip(QApplication.translate('Tooltip', 'First Crack Start'))
         self.buttonFCs.clicked.connect(self.qmc.mark1Cstart)
 
-        self.buttonFCe: MinorEventPushButton = MinorEventPushButton('FIN 1C')
+        self.buttonFCe: MinorEventPushButton = MinorEventPushButton(_mys_t('FIN 1C', 'FC END'))
         self.buttonFCe.setToolTip(QApplication.translate('Tooltip', 'First Crack End'))
         self.buttonFCe.clicked.connect(self.qmc.mark1Cend)
 
-        self.buttonSCs: MinorEventPushButton = MinorEventPushButton('DÉBUT 2C')
+        self.buttonSCs: MinorEventPushButton = MinorEventPushButton(_mys_t('DÉBUT 2C', 'SC START'))
         self.buttonSCs.setToolTip(QApplication.translate('Tooltip', 'Second Crack Start'))
         self.buttonSCs.clicked.connect(self.qmc.mark2Cstart)
 
-        self.buttonSCe: MinorEventPushButton = MinorEventPushButton('FIN 2C')
+        self.buttonSCe: MinorEventPushButton = MinorEventPushButton(_mys_t('FIN 2C', 'SC END'))
         self.buttonSCe.setToolTip(QApplication.translate('Tooltip', 'Second Crack End'))
         self.buttonSCe.clicked.connect(self.qmc.mark2Cend)
 
@@ -3334,7 +3335,7 @@ class ApplicationWindow(QMainWindow):
             self.buttonCONTROL.setVisible(False)
 
         #create EVENT record button
-        self.buttonEVENT: AuxEventPushButton = AuxEventPushButton('ÉVÉNEMENT')
+        self.buttonEVENT: AuxEventPushButton = AuxEventPushButton(_mys_t('ÉVÉNEMENT', 'EVENT'))
         self.buttonEVENT.setToolTip(QApplication.translate('Tooltip', 'Event'))
         self.buttonEVENT.clicked.connect(self.qmc.EventRecord_action)
 
@@ -3395,12 +3396,12 @@ class ApplicationWindow(QMainWindow):
         #HUD button (button_18 was removed)
 
         #create DRY button
-        self.buttonDRY: MinorEventPushButton = MinorEventPushButton('FIN SÉCHAGE')
+        self.buttonDRY: MinorEventPushButton = MinorEventPushButton(_mys_t('FIN SÉCHAGE', 'DRY END'))
         self.buttonDRY.setToolTip(QApplication.translate('Tooltip', 'Dry End'))
         self.buttonDRY.clicked.connect(self.qmc.markDryEnd)
 
         #create COOLe button
-        self.buttonCOOL: MinorEventPushButton = MinorEventPushButton('FIN REFROID.')
+        self.buttonCOOL: MinorEventPushButton = MinorEventPushButton(_mys_t('FIN REFROID.', 'COOL END'))
         self.buttonCOOL.setToolTip(QApplication.translate('Tooltip', 'Cool End'))
         self.buttonCOOL.clicked.connect(self.qmc.markCoolEnd)
 
@@ -4753,9 +4754,9 @@ class ApplicationWindow(QMainWindow):
             from plus.outbox_worker import STALE_SECONDS
             stale = worker.store.stale_items(older_than=STALE_SECONDS, now=libtime.time())
             if stale:
-                self.sendmessage(QApplication.translate(
-                    'Plus',
-                    '{} torréfaction(s) attendent d\'être envoyées sur ZABAWA.plus depuis plus de 24 h'
+                self.sendmessage(_mys_t(
+                    '{} torréfaction(s) attendent d\'être envoyées sur ZABAWA.plus depuis plus de 24 h',
+                    '{} roast(s) have been waiting more than 24 h to be sent to ZABAWA.plus'
                 ).format(len(stale)))
         except Exception as e:  # pylint: disable=broad-except
             _log.exception(e)
@@ -4784,11 +4785,12 @@ class ApplicationWindow(QMainWindow):
             minutes = max(1, round(roast_sec / 60))
             reply = QMessageBox.question(
                 self,
-                QApplication.translate('Plus', 'Torréfaction arrêtée sans DROP'),
-                QApplication.translate(
-                    'Plus',
+                _mys_t('Torréfaction arrêtée sans DROP', 'Roast stopped without DROP'),
+                _mys_t(
                     'La torréfaction a été arrêtée après {} min sans DROP.\n\n'
-                    'Du café a-t-il été torréfié ? Si oui, elle sera envoyée sur ZABAWA.plus.'
+                    'Du café a-t-il été torréfié ? Si oui, elle sera envoyée sur ZABAWA.plus.',
+                    'The roast was stopped after {} min without DROP.\n\n'
+                    'Was any coffee roasted? If so, it will be sent to ZABAWA.plus.'
                 ).format(minutes),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.Yes)
@@ -28915,6 +28917,8 @@ def initialize_locale(my_app:Artisan) -> str:
     except Exception as e:
         _log.exception(e)
 
+    # Textes propres à Zabawa Roast : même langue que le reste de l'application.
+    _mys_set_locale(locale)
     return locale
 
 def main() -> None:

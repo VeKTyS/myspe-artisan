@@ -30,6 +30,8 @@ MySpresso panels — nothing here writes to qmc.
 
 from __future__ import annotations
 
+from artisanlib.myspresso_i18n import t as _t
+
 from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import Qt, QTimer
@@ -225,7 +227,7 @@ class _PhaseTile(QFrame):
             ' background: transparent;'
         )
         self._state_mark.setText(
-            '✓' if self.state == 'done' else ('en cours' if self.state == 'active' else '')
+            '✓' if self.state == 'done' else (_t('en cours', 'in progress') if self.state == 'active' else '')
         )
         value_colour = tok.fg_muted if dim else tok.fg_primary
         self._value.setStyleSheet(f'color: {value_colour}; background: transparent;')
@@ -251,7 +253,7 @@ class MySpressoPhaseTiles(QFrame):
         # MySpresso fork: only the DÉVELOPPEMENT phase is surfaced (TP, SÉCHAGE
         # and MAILLARD were dropped from the band by product decision). The
         # single tile stays centred in the resizable phases pane.
-        self._dev = _PhaseTile('DÉVELOPPEMENT')
+        self._dev = _PhaseTile(_t('DÉVELOPPEMENT', 'DEVELOPMENT'))
         self._tiles = (self._dev,)
 
         # Tight margins and no centring stretches: the single tile fills the

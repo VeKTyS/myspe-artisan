@@ -10,6 +10,8 @@ main window is fully constructed.
 
 from __future__ import annotations
 
+from artisanlib.myspresso_i18n import t
+
 import logging
 import pathlib
 from typing import TYPE_CHECKING, Final
@@ -109,16 +111,16 @@ class MySpressoHeader(QFrame):
         # Un échec d'envoi était jusqu'ici totalement silencieux : le
         # torréfacteur ne l'apprenait qu'en consultant le web, des jours plus
         # tard. Ce badge est cliquable et ouvre le détail de la file.
-        self._outbox_badge = QLabel('✓ à jour')
+        self._outbox_badge = QLabel(t('✓ à jour', '✓ up to date'))
         self._outbox_badge.setObjectName('outboxBadge')
         self._outbox_badge.setFixedHeight(22)
         self._outbox_badge.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._outbox_badge.setToolTip("État de la file d'envoi vers ZABAWA.plus")
+        self._outbox_badge.setToolTip(t("État de la file d'envoi vers ZABAWA.plus", 'Status of the upload queue to ZABAWA.plus'))
         self._outbox_badge.mousePressEvent = self._on_outbox_clicked  # type: ignore[method-assign]
         layout.addWidget(self._outbox_badge)
 
         # ── UI mode badge — square outlined card (MySpresso DA) ─────────────
-        self._mode_badge = QLabel('·  MODE STANDARD')
+        self._mode_badge = QLabel('·  ' + t('MODE STANDARD', 'STANDARD MODE'))
         self._mode_badge.setObjectName('modeBadge')
         self._mode_badge.setFixedHeight(22)
         layout.addWidget(self._mode_badge)
@@ -192,7 +194,7 @@ class MySpressoHeader(QFrame):
         self._connected = connected
         tok = current_semantic_tokens()
         dot_colour = tok.success_fg if connected else tok.accent
-        label = 'CONNECTÉ' if connected else 'DÉCONNECTÉ'
+        label = t('CONNECTÉ', 'CONNECTED') if connected else t('DÉCONNECTÉ', 'DISCONNECTED')
         self._cloud_badge.setText(
             f'<span style="color:{dot_colour};">●</span>'
             f'&nbsp;&nbsp;MYSPRESSO · {label}'
@@ -206,13 +208,13 @@ class MySpressoHeader(QFrame):
 
     def set_mode(self, mode_label: str) -> None:
         # Small middle-dot before the mode label matches the mockup.
-        self._mode_badge.setText(f'·  MODE {mode_label.upper()}')
+        self._mode_badge.setText(t(f'·  MODE {mode_label.upper()}', f'·  {mode_label.upper()} MODE'))
 
     def set_outbox_state(self, text: str) -> None:
         """Affiche l'état de la file d'envoi (texte produit par outbox_panel)."""
         self._outbox_badge.setText(text)
         # Rouge dès qu'une torréfaction demande une action, neutre sinon.
-        needs_action = 'échec' in text or 'vérifier' in text
+        needs_action = any(w in text for w in ('échec', 'vérifier', 'failed', 'to check'))
         tok = current_semantic_tokens()
         colour = tok.accent if needs_action else tok.fg_secondary
         self._outbox_badge.setStyleSheet(

@@ -22,6 +22,7 @@ from PyQt6.QtWidgets import (
 )
 
 from artisanlib.dialogs import ArtisanDialog
+from artisanlib.myspresso_i18n import LANGUAGES, current_locale, t
 from artisanlib.styles import current_semantic_tokens
 
 if TYPE_CHECKING:
@@ -44,10 +45,11 @@ class MyspressoSettingsDialog(ArtisanDialog):
         self._form_labels: list[QLabel] = []
 
         # ── Brand header: title + subtitle (matches Claude Design DialogShell)
-        title = QLabel('Réglages MySpresso')
+        title = QLabel(t('Réglages MySpresso', 'MySpresso settings'))
         title.setProperty('role', 'dialogTitle')
         subtitle = QLabel(
-            'Endpoints du cloud, authentification, comportement de synchronisation.'
+            t('Endpoints du cloud, authentification, comportement de synchronisation.',
+              'Cloud endpoints, authentication, sync behaviour.')
         )
         subtitle.setProperty('role', 'dialogSubtitle')
 
@@ -61,20 +63,27 @@ class MyspressoSettingsDialog(ArtisanDialog):
         )
         self._web_edit.setPlaceholderText('http://localhost:3000')
 
-        self._auth_check = QCheckBox('Activer l\'authentification')
+        self._auth_check = QCheckBox(t('Activer l\'authentification', 'Enable authentication'))
         self._auth_check.setChecked(
             bool(self._settings.value('cloud/auth_enabled', False, type=bool))
         )
 
-        reset_btn = QPushButton('Réinitialiser')
+        reset_btn = QPushButton(t('Réinitialiser', 'Reset'))
         reset_btn.setProperty('role', 'secondary')
         reset_btn.clicked.connect(self._reset_defaults)
 
         # Theme preference: system | light | dark — applied LIVE on save.
         self._theme_combo = QComboBox()
-        self._theme_combo.addItem('Système (suivre macOS / Windows)', 'system')
-        self._theme_combo.addItem('Clair', 'light')
-        self._theme_combo.addItem('Sombre', 'dark')
+        self._theme_combo.addItem(t('Système (suivre macOS / Windows)', 'System (follow macOS / Windows)'), 'system')
+        self._theme_combo.addItem(t('Clair', 'Light'), 'light')
+        self._theme_combo.addItem(t('Sombre', 'Dark'), 'dark')
+        # Langue de l'interface : la même que Aide > Langue (redémarrage requis).
+        self._lang_combo = QComboBox()
+        for code, name in LANGUAGES:
+            self._lang_combo.addItem(name, code)
+        _lang_idx = self._lang_combo.findData('fr' if current_locale().lower().startswith('fr') else 'en')
+        self._lang_combo.setCurrentIndex(_lang_idx if _lang_idx >= 0 else 0)
+
         _current_mode = str(self._settings.value('MySpressoTheme', 'system'))
         _idx = self._theme_combo.findData(_current_mode)
         self._theme_combo.setCurrentIndex(_idx if _idx >= 0 else 0)
@@ -82,20 +91,21 @@ class MyspressoSettingsDialog(ArtisanDialog):
         # Form rows — each with a small uppercase formLabel above the input.
         form = QFormLayout()
         form.setSpacing(10)
-        form.addRow(self._make_section_header('01', 'Apparence'))
-        form.addRow(self._make_form_label('Thème'), self._theme_combo)
+        form.addRow(self._make_section_header('01', t('Apparence', 'Appearance')))
+        form.addRow(self._make_form_label(t('Thème', 'Theme')), self._theme_combo)
+        form.addRow(self._make_form_label(t('Langue', 'Language')), self._lang_combo)
         form.addRow(self._make_section_header('02', 'Endpoint'))
         form.addRow(self._make_form_label('URL API'), self._api_edit)
         form.addRow(self._make_form_label('URL Web'), self._web_edit)
-        form.addRow(self._make_section_header('03', 'Authentification'))
+        form.addRow(self._make_section_header('03', t('Authentification', 'Authentication')))
         form.addRow('', self._auth_check)
         form.addRow('', reset_btn)
 
         # RoastGuard — anomaly watcher (see myspresso_roastguard.py)
-        self._rg_check = QCheckBox('Surveiller les anomalies de torréfaction')
+        self._rg_check = QCheckBox(t('Surveiller les anomalies de torréfaction', 'Watch for roast anomalies'))
         self._rg_check.setChecked(
             bool(self._settings.value('RoastGuard/enabled', True, type=bool)))
-        self._rg_cloud_check = QCheckBox('Notifier zabawa.plus en cas d\'anomalie')
+        self._rg_cloud_check = QCheckBox(t('Notifier zabawa.plus en cas d\'anomalie', 'Notify zabawa.plus when an anomaly occurs'))
         self._rg_cloud_check.setChecked(
             bool(self._settings.value('RoastGuard/cloudNotify', False, type=bool)))
         form.addRow(self._make_section_header('04', 'RoastGuard'))
@@ -103,23 +113,25 @@ class MyspressoSettingsDialog(ArtisanDialog):
         form.addRow('', self._rg_cloud_check)
 
         # Interface — show/hide the phases band to free chart space (applied live)
-        self._phases_check = QCheckBox('Afficher les phases (TP / séchage / Maillard / développement)')
+        self._phases_check = QCheckBox(t('Afficher les phases (TP / séchage / Maillard / développement)',
+                                          'Show the phases (TP / drying / Maillard / development)'))
         self._phases_check.setChecked(
             bool(self._settings.value('MySpresso/showPhases', True, type=bool)))
         form.addRow(self._make_section_header('05', 'Interface'))
         form.addRow('', self._phases_check)
 
-        note = QLabel('Thème appliqué immédiatement · endpoints : redémarrage requis.')
+        note = QLabel(t('Thème appliqué immédiatement · endpoints : redémarrage requis.',
+                       'Theme applies at once · endpoints: restart required.'))
         note.setProperty('role', 'muted')
 
         # Reuse the ArtisanDialog standard button box (roles/shortcuts wired
         # by the base class) — only the labels are localised here.
         ok_btn = self.dialogbuttons.button(QDialogButtonBox.StandardButton.Ok)
         if ok_btn is not None:
-            ok_btn.setText('Appliquer')
+            ok_btn.setText(t('Appliquer', 'Apply'))
         cancel_btn = self.dialogbuttons.button(QDialogButtonBox.StandardButton.Cancel)
         if cancel_btn is not None:
-            cancel_btn.setText('Annuler')
+            cancel_btn.setText(t('Annuler', 'Cancel'))
         self.dialogbuttons.accepted.connect(self._save_and_accept)
         self.dialogbuttons.rejected.connect(self.reject)
 
@@ -208,7 +220,16 @@ class MyspressoSettingsDialog(ArtisanDialog):
             except Exception as e:  # noqa: BLE001
                 import logging
                 logging.getLogger(__name__).exception(e)
+        language = str(self._lang_combo.currentData())
+        language_changed = language != ('fr' if current_locale().lower().startswith('fr') else 'en')
         self.accept()
+        if language_changed:
+            # Même chemin que Aide > Langue : confirmation puis redémarrage.
+            try:
+                self.aw.changelocale(language)
+            except Exception as e:  # noqa: BLE001
+                import logging
+                logging.getLogger(__name__).exception(e)
 
     def _reset_defaults(self) -> None:
         self._api_edit.clear()

@@ -86,3 +86,18 @@ def test_rapport_sans_erreur_reste_lisible() -> None:
     rapport = error_report(_Item(last_error=None, last_http_status=None, state='pending'))
     assert 'Erreur : aucune' in rapport
     assert 'Code HTTP' not in rapport
+
+
+def test_badge_et_rapport_en_anglais() -> None:
+    from artisanlib.myspresso_i18n import set_locale
+    set_locale('en')
+    try:
+        assert badge_text({}, 0) == '✓ up to date'
+        assert badge_text({'pending': 2, 'failed': 1}, 3) == '1 failed, 2 pending, 3 to check'
+        rapport = error_report(_Item(roast_at=1785000000))
+        assert 'Roast: #42' in rapport
+        assert '3 attempt(s)' in rapport
+        assert 'Status: failed' in rapport
+    finally:
+        set_locale('fr')
+    assert badge_text({}, 0) == '✓ à jour'

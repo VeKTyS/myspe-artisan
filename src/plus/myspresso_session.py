@@ -11,6 +11,7 @@
 
 import datetime
 import logging
+from artisanlib.myspresso_i18n import t
 import threading
 from typing import Final
 
@@ -100,12 +101,12 @@ def send_session_start(
                 body = ''
             _log.info('asession/start -> HTTP %s  body: %s', r.status_code, body)
             if r.status_code in (200, 201):
-                _send_status('✓ Torréfaction en cours envoyée sur MySpresso')
+                _send_status(t('✓ Torréfaction en cours envoyée sur MySpresso', '✓ Current roast sent to MySpresso'))
             else:
                 _send_status(f'⚠ MySpresso session start: HTTP {r.status_code} — {body}')
         except Exception as e:  # pylint: disable=broad-except
             _log.exception('asession/start failed: %s', e)
-            _send_status('⚠ MySpresso : échec de l\'envoi de la session')
+            _send_status(t('⚠ MySpresso : échec de l\'envoi de la session', '⚠ MySpresso: failed to send the session'))
 
     threading.Thread(target=_post, daemon=True, name='myspresso-session-start').start()
 
@@ -164,11 +165,11 @@ def send_session_end(roast_uuid: str) -> None:
                 body = ''
             _log.info('asession end (/aroast done) -> HTTP %s  body: %s', r.status_code, body)
             if r.status_code in (200, 201):
-                _send_status('✓ Torréfaction terminée envoyée sur MySpresso')
+                _send_status(t('✓ Torréfaction terminée envoyée sur MySpresso', '✓ Finished roast sent to MySpresso'))
             else:
                 _send_status(f'⚠ MySpresso session end: HTTP {r.status_code} — {body}')
         except Exception as e:  # pylint: disable=broad-except
             _log.exception('asession end failed: %s', e)
-            _send_status('⚠ MySpresso : échec de l\'envoi de la fin de session')
+            _send_status(t('⚠ MySpresso : échec de l\'envoi de la fin de session', '⚠ MySpresso: failed to send the end of session'))
 
     threading.Thread(target=_post, daemon=True, name='myspresso-session-end').start()

@@ -28,6 +28,8 @@ On chart cursor hover, TEMP / RoR mirror the pointed sample (driven by
 
 from __future__ import annotations
 
+from artisanlib.myspresso_i18n import t
+
 from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import Qt, QTimer
@@ -122,11 +124,11 @@ class MySpressoPilotColumn(QFrame):
         # Long store names wrap onto multiple lines rather than being clipped.
         self._meta_store.setWordWrap(True)
         self._meta_charge = self._ctx_value()
-        _store_label = self._ctx_label('MAGASIN')
+        _store_label = self._ctx_label(t('MAGASIN', 'STORE'))
         # Keep the label aligned with the first line of a wrapped value.
         ctx.addWidget(_store_label, 0, 0, Qt.AlignmentFlag.AlignTop)
         ctx.addWidget(self._meta_store, 0, 1)
-        ctx.addWidget(self._ctx_label('CHARGE'), 1, 0)
+        ctx.addWidget(self._ctx_label(t('CHARGE', 'BATCH')), 1, 0)
         ctx.addWidget(self._meta_charge, 1, 1)
         ctx.setColumnStretch(1, 1)
         root.addLayout(ctx)
