@@ -16,6 +16,7 @@
 
 import datetime
 import logging
+from artisanlib.myspresso_i18n import t
 import uuid as _uuid
 from typing import Any, Final
 
@@ -152,8 +153,9 @@ def enqueue_current_roast(
                 qmc.plus_entity_label = label
         if entity is None:
             _log.info('torréfaction non enfilée: société non résolue')
-            _notify(aw, 'Torréfaction non envoyée : société non renseignée '
-                        '(choisissez-la dans Propriétés).')
+            _notify(aw, t('Torréfaction non envoyée : société non renseignée '
+                          '(choisissez-la dans Propriétés).',
+                          'Roast not sent: no company set (choose it in Properties).'))
             return False
 
         alog_content = repr(aw.getProfile())
@@ -169,14 +171,15 @@ def enqueue_current_roast(
             bean_label=_bean_label(qmc),
         )
         _log.info('torréfaction enfilée: %s (%s, %s)', item.uuid, batch_label, entity)
-        _notify(aw, f'Torréfaction {batch_label or ""} en file d\'envoi vers ZABAWA.plus')
+        _notify(aw, t(f'Torréfaction {batch_label or ""} en file d\'envoi vers ZABAWA.plus',
+                      f'Roast {batch_label or ""} queued for ZABAWA.plus'))
         wake_worker()
         return True
     except Exception as e:  # pylint: disable=broad-except
         # Une exception ici ferait perdre la torréfaction en silence : on la
         # trace et on le dit à l'opérateur.
         _log.exception(e)
-        _notify(aw, f'Mise en file impossible : {e}')
+        _notify(aw, t(f'Mise en file impossible : {e}', f'Could not queue the roast: {e}'))
         return False
 
 
@@ -246,7 +249,7 @@ def ensure_roast_enqueued_at_off(
         return enqueue_current_roast(aw, ask_entity=True, settings=settings)
     except Exception as e:  # pylint: disable=broad-except
         _log.exception(e)
-        _notify(aw, f'Mise en file impossible : {e}')
+        _notify(aw, t(f'Mise en file impossible : {e}', f'Could not queue the roast: {e}'))
         return False
 
 

@@ -10,6 +10,7 @@
 # doit donc être lisible d'un coup d'œil depuis le poste, sans ouvrir de menu.
 
 import logging
+from artisanlib.myspresso_i18n import is_french, t
 import time
 from typing import TYPE_CHECKING, Any, Final
 
@@ -36,12 +37,22 @@ if TYPE_CHECKING:
 
 _log: Final[logging.Logger] = logging.getLogger(__name__)
 
-_STATE_LABELS: Final[dict[str, str]] = {
+_STATE_LABELS_FR: Final[dict[str, str]] = {
     STATE_PENDING: 'en attente',
     STATE_SENT: 'envoyé, non confirmé',
     STATE_VERIFIED: 'confirmé',
     STATE_FAILED: 'échec',
 }
+_STATE_LABELS_EN: Final[dict[str, str]] = {
+    STATE_PENDING: 'pending',
+    STATE_SENT: 'sent, not confirmed',
+    STATE_VERIFIED: 'confirmed',
+    STATE_FAILED: 'failed',
+}
+
+
+def _state_label(state: str) -> str:
+    return (_STATE_LABELS_FR if is_french() else _STATE_LABELS_EN).get(state, state)
 
 
 def _format_roast_date(epoch: float | None) -> str:
@@ -60,12 +71,24 @@ def error_report(item: Any) -> str:
     On y met tout ce qu'il faut pour diagnostiquer sans accès au poste :
     identifiant, lot, grain, société, état, code HTTP et message complet.
     """
+    if not is_french():
+        lines = [
+            f'Roast: {item.batch_label or "—"} — {item.bean_label or "unknown bean"}',
+            f'Date: {_format_roast_date(item.roast_at)}',
+            f'Company: {item.entity_slug or "—"}',
+            f'ID: {item.uuid}',
+            f'Status: {_state_label(item.state)} ({item.attempts} attempt(s))',
+        ]
+        if item.last_http_status:
+            lines.append(f'HTTP code: {item.last_http_status}')
+        lines.append(f'Error: {item.last_error or "none"}')
+        return '\n'.join(lines)
     lines = [
         f'Torréfaction : {item.batch_label or "—"} — {item.bean_label or "grain inconnu"}',
         f'Date : {_format_roast_date(item.roast_at)}',
         f'Société : {item.entity_slug or "—"}',
         f'Identifiant : {item.uuid}',
-        f'État : {_STATE_LABELS.get(item.state, item.state)} '
+        f'État : {_state_label(item.state)} '
         f'({item.attempts} tentative(s))',
     ]
     if item.last_http_status:
@@ -84,6 +107,14 @@ def badge_text(counts: dict[str, int], to_review: int) -> str:
     parts: list[str] = []
     failed = counts.get(STATE_FAILED, 0)
     waiting = counts.get(STATE_PENDING, 0) + counts.get(STATE_SENT, 0)
+    if not is_french():
+        if failed:
+            parts.append(f'{failed} failed')
+        if waiting:
+            parts.append(f'{waiting} pending')
+        if to_review:
+            parts.append(f'{to_review} to check')
+        return ', '.join(parts) if parts else '✓ up to date'
     if failed:
         parts.append(f'{failed} échec' + ('s' if failed > 1 else ''))
     if waiting:
@@ -111,14 +142,17 @@ def ask_entity_dialog(aw: 'ApplicationWindow') -> tuple[str, str] | None:
     if not entities:
         QMessageBox.warning(
             aw, 'ZABAWA.plus',
-            "Aucune société connue : ouvrez Propriétés de torréfaction pour "
-            "choisir un magasin, puis relancez l'envoi.")
+            t("Aucune société connue : ouvrez Propriétés de torréfaction pour "
+              "choisir un magasin, puis relancez l'envoi.",
+              'No company known: open Roast Properties to choose a store, '
+              'then send again.'))
         return None
 
     dlg = QDialog(aw)
-    dlg.setWindowTitle('Société de la torréfaction')
+    dlg.setWindowTitle(t('Société de la torréfaction', 'Roast company'))
     layout = QVBoxLayout(dlg)
-    layout.addWidget(QLabel('À quelle société rattacher cette torréfaction ?'))
+    layout.addWidget(QLabel(t('À quelle société rattacher cette torréfaction ?',
+                            'Which company does this roast belong to?')))
 
     chosen: dict[str, tuple[str, str]] = {}
 
@@ -148,6 +182,8 @@ class OutboxDialog(QDialog):
 
     COLUMNS: Final[tuple[str, ...]] = (
         'Lot', 'Torréfaction', 'Grain', 'Société', 'État', 'Tentatives', 'Dernière erreur')
+    COLUMNS_EN: Final[tuple[str, ...]] = (
+        'Batch', 'Roast', 'Bean', 'Company', 'Status', 'Attempts', 'Last error')
 
     def __init__(self, aw: 'ApplicationWindow', worker: Any) -> None:
         super().__init__(aw)
@@ -157,19 +193,19 @@ class OutboxDialog(QDialog):
         # confirmées. Les mélanger noyait les rares lignes qui demandent une
         # action sous la masse de celles qui n'en demandent aucune.
         self._show_past = False
-        self.setWindowTitle("File d'envoi ZABAWA.plus")
+        self.setWindowTitle(t("File d'envoi ZABAWA.plus", 'ZABAWA.plus upload queue'))
         self.resize(880, 400)
 
         layout = QVBoxLayout(self)
 
         tabs = QHBoxLayout()
-        self._tab_current = QPushButton('En cours')
+        self._tab_current = QPushButton(t('En cours', 'In progress'))
         self._tab_current.setCheckable(True)
         self._tab_current.setChecked(True)
         self._tab_current.clicked.connect(lambda: self._set_view(False))
-        self._tab_past = QPushButton('Torréfactions passées')
+        self._tab_past = QPushButton(t('Torréfactions passées', 'Past roasts'))
         self._tab_past.setCheckable(True)
-        self._tab_past.setToolTip('Torréfactions confirmées, conservées 24 h.')
+        self._tab_past.setToolTip(t('Torréfactions confirmées, conservées 24 h.', 'Confirmed roasts, kept for 24 h.'))
         self._tab_past.clicked.connect(lambda: self._set_view(True))
         tabs.addWidget(self._tab_current)
         tabs.addWidget(self._tab_past)
@@ -178,7 +214,7 @@ class OutboxDialog(QDialog):
         tabs.addWidget(self._summary)
         layout.addLayout(tabs)
         self._table = QTableWidget(0, len(self.COLUMNS), self)
-        self._table.setHorizontalHeaderLabels(list(self.COLUMNS))
+        self._table.setHorizontalHeaderLabels(list(self.COLUMNS if is_french() else self.COLUMNS_EN))
         self._table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self._table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         header = self._table.horizontalHeader()
@@ -189,25 +225,31 @@ class OutboxDialog(QDialog):
         layout.addWidget(self._table)
 
         actions = QHBoxLayout()
-        retry_btn = QPushButton('Réessayer la sélection')
+        retry_btn = QPushButton(t('Réessayer la sélection', 'Retry selection'))
         retry_btn.clicked.connect(self._retry_selected)
-        retry_all_btn = QPushButton('Tout réessayer')
+        retry_all_btn = QPushButton(t('Tout réessayer', 'Retry all'))
         retry_all_btn.clicked.connect(self._retry_all)
-        copy_btn = QPushButton("Copier l'erreur")
-        copy_btn.setToolTip('Copie le détail complet de la ligne sélectionnée '
-                            '(lot, grain, société, code HTTP, message).')
+        copy_btn = QPushButton(t("Copier l'erreur", 'Copy error'))
+        copy_btn.setToolTip(t('Copie le détail complet de la ligne sélectionnée '
+                              '(lot, grain, société, code HTTP, message).',
+                              'Copies the full details of the selected row '
+                              '(batch, bean, company, HTTP code, message).'))
         copy_btn.clicked.connect(self._copy_error)
-        ack_btn = QPushButton('Marquer comme vérifié')
-        ack_btn.setToolTip('Retire le rappel « grain créé automatiquement » '
-                           'une fois la fiche complétée côté web.')
+        ack_btn = QPushButton(t('Marquer comme vérifié', 'Mark as checked'))
+        ack_btn.setToolTip(t('Retire le rappel « grain créé automatiquement » '
+                             'une fois la fiche complétée côté web.',
+                             'Clears the "bean created automatically" reminder '
+                             'once the bean is completed on the web.'))
         ack_btn.clicked.connect(self._acknowledge_selected)
         # La poubelle ne s'active que sur des torréfactions confirmées : un
         # bouton actif qui refuse ensuite d'agir est plus déroutant qu'un bouton
         # grisé, et l'opérateur voit tout de suite ce qui est effaçable.
         self._delete_btn = QPushButton('🗑')
-        self._delete_btn.setToolTip('Retire de la liste les torréfactions confirmées.\n'
-                                    'Disponible uniquement pour celles dont '
-                                    "l'arrivée est confirmée.")
+        self._delete_btn.setToolTip(t('Retire de la liste les torréfactions confirmées.\n'
+                                      'Disponible uniquement pour celles dont '
+                                      "l'arrivée est confirmée.",
+                                      'Removes confirmed roasts from the list.\n'
+                                      'Only available for roasts whose arrival is confirmed.'))
         self._delete_btn.setFixedWidth(40)
         self._delete_btn.setEnabled(False)
         self._delete_btn.clicked.connect(self._delete_verified)
@@ -218,7 +260,7 @@ class OutboxDialog(QDialog):
         actions.addWidget(ack_btn)
         actions.addWidget(delete_btn)
         actions.addStretch()
-        close_btn = QPushButton('Fermer')
+        close_btn = QPushButton(t('Fermer', 'Close'))
         close_btn.clicked.connect(self.accept)
         actions.addWidget(close_btn)
         layout.addLayout(actions)
@@ -257,12 +299,13 @@ class OutboxDialog(QDialog):
         total = self._worker.store.counts()
         pending = sum(n for s, n in total.items() if s != STATE_VERIFIED)
         confirmed = total.get(STATE_VERIFIED, 0)
-        self._summary.setText(f'{pending} en cours · {confirmed} confirmée(s)')
+        self._summary.setText(t(f'{pending} en cours · {confirmed} confirmée(s)',
+                                  f'{pending} in progress · {confirmed} confirmed'))
         self._table.setRowCount(len(items))
         for row, item in enumerate(items):
-            state = _STATE_LABELS.get(item.state, item.state)
+            state = _state_label(item.state)
             if item.state == STATE_VERIFIED and item.bean_created and not item.review_ack:
-                state += ' — grain créé, à vérifier'
+                state += t(' — grain créé, à vérifier', ' — bean created, to check')
             values = (item.batch_label or '—', _format_roast_date(item.roast_at),
                       item.bean_label or '—', item.entity_slug or '—', state,
                       str(item.attempts), item.last_error or '')
@@ -312,7 +355,7 @@ class OutboxDialog(QDialog):
         items = [i for i in store.all_items() if i.uuid in uuids] if uuids else [
             i for i in store.all_items() if i.last_error]
         if not items:
-            QMessageBox.information(self, 'ZABAWA.plus', 'Aucune erreur à copier.')
+            QMessageBox.information(self, 'ZABAWA.plus', t('Aucune erreur à copier.', 'No error to copy.'))
             return
         text = '\n\n'.join(error_report(i) for i in items)
         clipboard = QApplication.clipboard()
@@ -320,7 +363,8 @@ class OutboxDialog(QDialog):
             clipboard.setText(text)
         QMessageBox.information(
             self, 'ZABAWA.plus',
-            f'{len(items)} erreur(s) copiée(s) — collez-les où vous voulez.')
+            t(f'{len(items)} erreur(s) copiée(s) — collez-les où vous voulez.',
+              f'{len(items)} error(s) copied, paste them wherever you like.'))
 
     def _delete_verified(self) -> None:
         """Retire de la liste les torréfactions confirmées.
@@ -344,17 +388,22 @@ class OutboxDialog(QDialog):
         if not verified:
             QMessageBox.information(
                 self, 'ZABAWA.plus',
-                'Aucune torréfaction confirmée à retirer.\n\n'
-                'Les torréfactions non confirmées restent dans la liste tant que '
-                "leur arrivée n'est pas prouvée — c'est ce qui garantit qu'aucune "
-                'ne se perd.')
+                t('Aucune torréfaction confirmée à retirer.\n\n'
+                  'Les torréfactions non confirmées restent dans la liste tant que '
+                  "leur arrivée n'est pas prouvée — c'est ce qui garantit qu'aucune "
+                  'ne se perd.',
+                  'No confirmed roast to remove.\n\n'
+                  'Unconfirmed roasts stay in the list until their arrival is proven: '
+                  'that is how none gets lost.'))
             return
 
         answer = QMessageBox.question(
             self, 'ZABAWA.plus',
-            f'Retirer {len(verified)} torréfaction(s) confirmée(s) de la liste ?\n\n'
-            'Elles restent enregistrées sur ZABAWA.plus : seule la trace locale '
-            'est effacée.')
+            t(f'Retirer {len(verified)} torréfaction(s) confirmée(s) de la liste ?\n\n'
+              'Elles restent enregistrées sur ZABAWA.plus : seule la trace locale '
+              'est effacée.',
+              f'Remove {len(verified)} confirmed roast(s) from the list?\n\n'
+              'They stay saved on ZABAWA.plus: only the local copy is deleted.'))
         if answer != QMessageBox.StandardButton.Yes:
             return
 
@@ -362,8 +411,9 @@ class OutboxDialog(QDialog):
         if blocked:
             QMessageBox.information(
                 self, 'ZABAWA.plus',
-                f'{removed} retirée(s). {blocked} conservée(s) : leur arrivée '
-                "n'est pas encore confirmée.")
+                t(f'{removed} retirée(s). {blocked} conservée(s) : leur arrivée '
+                  "n'est pas encore confirmée.",
+                  f'{removed} removed. {blocked} kept: their arrival is not confirmed yet.'))
         self.refresh()
         try:
             self._aw._refresh_outbox_badge()  # pylint: disable=protected-access
@@ -384,6 +434,7 @@ class OutboxDialog(QDialog):
 def open_outbox_dialog(aw: 'ApplicationWindow') -> None:
     worker = getattr(aw, 'outbox_worker', None)
     if worker is None:
-        QMessageBox.information(aw, 'ZABAWA.plus', "La file d'envoi n'est pas démarrée.")
+        QMessageBox.information(aw, 'ZABAWA.plus', t("La file d'envoi n'est pas démarrée.",
+                                                        'The upload queue is not running.'))
         return
     OutboxDialog(aw, worker).exec()

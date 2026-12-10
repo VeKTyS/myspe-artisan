@@ -27,6 +27,8 @@ canvas (qmc). The panel never writes to qmc — purely a display layer.
 
 from __future__ import annotations
 
+from artisanlib.myspresso_i18n import t
+
 from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import Qt, QTimer
@@ -90,10 +92,10 @@ class MySpressoHeroPanel(QFrame):
         title_block = QVBoxLayout()
         title_block.setSpacing(2)
 
-        self._kicker = QLabel('PROFIL EN COURS · #0')
+        self._kicker = QLabel(t('PROFIL EN COURS', 'CURRENT PROFILE') + ' · #0')
         self._kicker.setProperty('role', 'muted')
 
-        self._title = QLabel('Analyseur de torréfaction')
+        self._title = QLabel(t('Analyseur de torréfaction', 'Roast analyser'))
 
         self._filename = QLabel('')
 
@@ -124,7 +126,7 @@ class MySpressoHeroPanel(QFrame):
         self._timer_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         # Caption under the clock, per the mockup ("TEMPS DE TORRÉFACTION").
-        self._timer_caption = QLabel('TEMPS DE TORRÉFACTION')
+        self._timer_caption = QLabel(t('TEMPS DE TORRÉFACTION', 'ROAST TIME'))
         self._timer_caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         timer_block.addStretch()
@@ -321,8 +323,8 @@ class MySpressoHeroPanel(QFrame):
         batch_nr = _safe(lambda: qmc.roastbatchnr, 0)
         batch_prefix = _safe(lambda: qmc.roastbatchprefix, '#')
         kicker = (
-            f'PROFIL EN COURS · {batch_prefix}{batch_nr}'
-            if batch_nr else 'PROFIL EN COURS'
+            t('PROFIL EN COURS', 'CURRENT PROFILE') + f' · {batch_prefix}{batch_nr}'
+            if batch_nr else t('PROFIL EN COURS', 'CURRENT PROFILE')
         )
         self._kicker.setText(kicker)
         if title:

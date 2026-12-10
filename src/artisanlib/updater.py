@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from artisanlib.myspresso_i18n import t
+
 import os
 import re
 import stat
@@ -180,7 +182,7 @@ class UpdateBanner(QFrame):
         layout.setContentsMargins(16, 0, 8, 0)
         layout.setSpacing(12)
 
-        self._label = QLabel(f'Zabawa Roast {version} est disponible')
+        self._label = QLabel(t(f'Zabawa Roast {version} est disponible', f'Zabawa Roast {version} is available'))
 
         self._progress = QProgressBar()
         self._progress.setRange(0, 100)
@@ -188,7 +190,7 @@ class UpdateBanner(QFrame):
         self._progress.setFixedHeight(16)
         self._progress.hide()
 
-        self._update_btn = QPushButton('Mettre à jour')
+        self._update_btn = QPushButton(t('Mettre à jour', 'Update'))
         self._update_btn.setObjectName('updateBtn')
         self._update_btn.setFixedHeight(28)
         self._update_btn.clicked.connect(self._start_download)
@@ -208,7 +210,7 @@ class UpdateBanner(QFrame):
         from PyQt6.QtCore import QDir
         self._update_btn.hide()
         self._progress.show()
-        self._label.setText('Téléchargement en cours...')
+        self._label.setText(t('Téléchargement en cours...', 'Downloading...'))
         self._dismiss_btn.setEnabled(False)
 
         self._downloader = UpdateDownloader(
@@ -247,19 +249,20 @@ class UpdateBanner(QFrame):
         if self._pending_install_path is None:
             return
         if self._roast_active():
-            self._label.setText('Mise à jour prête — installation après la torréfaction')
+            self._label.setText(t('Mise à jour prête — installation après la torréfaction',
+                                   'Update ready, it will install after the roast'))
             self._progress.hide()
             QTimer.singleShot(3000, self._maybe_install_or_wait)
             return
-        self._label.setText('Installation en cours, fermeture…')
+        self._label.setText(t('Installation en cours, fermeture…', 'Installing, closing…'))
         self._progress.hide()
         path = self._pending_install_path
         QTimer.singleShot(800, lambda: run_updater_and_quit(path))
 
     def _on_download_error(self, msg: str) -> None:
-        self._label.setText('Échec du téléchargement.')
+        self._label.setText(t('Échec du téléchargement.', 'Download failed.'))
         self._progress.hide()
-        open_btn = QPushButton('Ouvrir le dossier')
+        open_btn = QPushButton(t('Ouvrir le dossier', 'Open folder'))
         open_btn.setObjectName('updateBtn')
         open_btn.setFixedHeight(28)
         # _downloader is always set before this slot can fire
