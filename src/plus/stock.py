@@ -38,7 +38,10 @@ import functools
 from artisanlib.util import (decodeLocal, encodeLocal, getDirectory, is_int_list, is_float_list, render_weight,
     weight_units, float2float, convertWeight)
 from plus import config, connection, controller, util
-from typing import Final, TypedDict, TextIO, NotRequired
+from typing import Final, TypedDict, TextIO, NotRequired, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from plus.final_coffee import FinalCoffee
 
 
 _log: Final[logging.Logger] = logging.getLogger(__name__)
@@ -100,6 +103,7 @@ class Coffee(TypedDict, total=False):
     processing: str
     crop_date: CropDate
     lot_number: str # green-coffee lot number (MySpresso beans.lot_number), read-only
+    finals: 'list[FinalCoffee]' # à quoi sert ce café vert (voir plus/final_coffee.py) ; absent des anciens caches
 
 class BlendIngredient(TypedDict):
     coffee: str # coffees hr_id

@@ -6182,6 +6182,9 @@ class ApplicationWindow(QMainWindow):
                 self.qmc.plus_store_label = rr['plus_store_label']
             if 'plus_coffee' in rr:
                 self.qmc.plus_coffee = rr['plus_coffee']
+                # le titre repris (« … AUR ») redonne le café final à l'ouverture des Propriétés
+                self.qmc.plus_final = None
+                self.qmc.plus_final_label = None
             if 'plus_coffee_label' in rr:
                 self.qmc.plus_coffee_label = rr['plus_coffee_label']
             if 'plus_blend_label' in rr:
@@ -16613,6 +16616,10 @@ class ApplicationWindow(QMainWindow):
             else:
                 self.qmc.plus_coffee = None
                 self.qmc.plus_coffee_label = None
+            self.qmc.plus_final = (
+                decodeLocalStrict(profile['plus_final']) if 'plus_final' in profile else None)
+            self.qmc.plus_final_label = (
+                decodeLocalStrict(profile['plus_final_label']) if 'plus_final_label' in profile else None)
             if 'plus_blend_spec' in profile:
                 # we convert the blend specification from its list to its internal dictionary representation
                 self.qmc.plus_blend_spec = plus.stock.list2blend(profile['plus_blend_spec'])
@@ -17690,6 +17697,10 @@ class ApplicationWindow(QMainWindow):
                 profile['plus_coffee'] = encodeLocalStrict(self.qmc.plus_coffee)
                 if self.qmc.plus_coffee_label is not None:
                     profile['plus_coffee_label'] = encodeLocalStrict(self.qmc.plus_coffee_label)
+            if self.qmc.plus_final is not None:
+                profile['plus_final'] = encodeLocalStrict(self.qmc.plus_final)
+                if self.qmc.plus_final_label is not None:
+                    profile['plus_final_label'] = encodeLocalStrict(self.qmc.plus_final_label)
             if self.qmc.plus_blend_spec is not None:
                 # we convert the internal blend dictionary specification to the external list specification
                 blend_spec = plus.stock.blend2list(self.qmc.plus_blend_spec)

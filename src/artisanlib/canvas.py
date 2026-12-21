@@ -343,7 +343,7 @@ class tgraphcanvas(QObject):
         'machinesetup', 'roastingnotes', 'cuppingnotes', 'roastdate', 'roastepoch', 'roastepoch_timeout', 'lastroastepoch', 'batchcounter', 'batchsequence', 'batchprefix', 'neverUpdateBatchCounter',
         'roastbatchnr', 'roastbatchprefix', 'roastbatchpos', 'batchnumber', 'roasttzoffset', 'roastUUID', 'scheduleID', 'scheduleDate', 'plus_default_store', 'plus_store', 'plus_store_label',
         'plus_entity', 'plus_entity_label', 'plus_coffee',
-        'plus_coffee_label', 'plus_blend_spec', 'plus_blend_spec_labels', 'plus_blend_label', 'plus_custom_blend', 'plus_sync_record_hash', 'plus_file_last_modified', 'beans', 'ETprojectFlag', 'BTprojectFlag', 'curveVisibilityCache', 'ETcurve', 'BTcurve',
+        'plus_coffee_label', 'plus_final', 'plus_final_label', 'plus_blend_spec', 'plus_blend_spec_labels', 'plus_blend_label', 'plus_custom_blend', 'plus_sync_record_hash', 'plus_file_last_modified', 'beans', 'ETprojectFlag', 'BTprojectFlag', 'curveVisibilityCache', 'ETcurve', 'BTcurve',
         'ETlcd', 'BTlcd', 'swaplcds', 'LCDdecimalplaces', 'foregroundShowFullflag', 'interpolateDropsflag', 'DeltaETflag', 'DeltaBTflag', 'DeltaETlcdflag', 'DeltaBTlcdflag',
         'swapdeltalcds', 'PIDbuttonflag', 'Controlbuttonflag', 'deltaETfilter', 'deltaBTfilter', 'curvefilter', 'deltaETspan', 'deltaBTspan',
         'deltaETsamples', 'deltaBTsamples', 'profile_sampling_interval', 'background_profile_sampling_interval', 'profile_meter', 'optimalSmoothing', 'polyfitRoRcalc',
@@ -1694,6 +1694,9 @@ class tgraphcanvas(QObject):
         self.batchnumber:str|None = None
         self.plus_coffee:str|None = None # holds the plus hr_id of the selected coffee of the current profile or None
         self.plus_coffee_label:str|None = None # holds the plus label of the selected coffee of the current profile or None
+        # Café final choisi dans Propriétés (voir plus/final_coffee.py) : à quoi sert ce café vert
+        self.plus_final:str|None = None
+        self.plus_final_label:str|None = None
         self.plus_blend_spec:Blend|None = None # the plus blend structure [<blend_label>,[[<coffee_label>,<hr_id>,<ratio>],...,[<coffee_label>,<hr_id>,<ratio>]]] # label + ingredients
         self.plus_blend_spec_labels:list[str]|None = None # a list of labels as long as the list of ingredients in self.plus_blend_spec or None
         self.plus_blend_label:str|None = None # holds the plus selected label of the selected blend of the current profile or None
@@ -8132,6 +8135,8 @@ class tgraphcanvas(QObject):
                 self.beans = ''
                 self.plus_store = None
                 self.plus_coffee = None
+                self.plus_final = None
+                self.plus_final_label = None
                 self.plus_blend_spec = None
                 # copy setup
                 self.organization = self.organization_setup

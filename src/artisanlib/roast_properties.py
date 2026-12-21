@@ -15,10 +15,12 @@
 # AUTHOR
 # Marko Luther, 2023
 
+import os
 import sys
 import math
 import platform
 import logging
+import threading
 from artisanlib.myspresso_i18n import t
 from collections.abc import Callable
 from typing import override, Final, cast, Any, TYPE_CHECKING
@@ -41,6 +43,8 @@ import plus.stock
 import plus.controller
 import plus.queue
 import plus.blend
+import plus.entity
+import plus.final_coffee
 
 #from artisanlib.suppress_errors import suppress_stdout_stderr
 from artisanlib.util import (deltaLabelUTF8, stringfromseconds,stringtoseconds, toInt, toFloat, abbrevString,
@@ -49,6 +53,7 @@ from artisanlib.util import (deltaLabelUTF8, stringfromseconds,stringtoseconds, 
 from artisanlib.dialogs import ArtisanDialog, ArtisanResizeablDialog, tareDlg
 from artisanlib.widgets import MyQComboBox, ClickableQLabel, ClickableTextEdit, MyTableWidgetItemNumber
 from artisanlib.styles import current_semantic_tokens
+from artisanlib.final_coffee_row import FinalCoffeeRow
 
 
 from uic import EnergyWidget # pyright: ignore[attr-defined] # pylint: disable=no-name-in-module
@@ -794,6 +799,13 @@ class editGraphDlg(ArtisanResizeablDialog):
         self.template_uuid:str|None = None
         self.template_batchnr:int|None = None
         self.template_batchprefix:str|None = None
+
+        # café final (voir _refresh_final_coffee)
+        self.final_changed = False                    # choisi à la main dans cette fenêtre
+        self.final_own_file:str|None = None           # courbe ouverte depuis l'ordinateur
+        self._final_curve_at_start:str|None = None
+        self._final_coffee_at_start:str|None = self.aw.qmc.plus_coffee
+        self._final_coffee_last:str|None = self.aw.qmc.plus_coffee
 
         # energy variables (explicitly define constructors)
         self.curvenames:list[str] = []
@@ -2467,6 +2479,7 @@ class editGraphDlg(ArtisanResizeablDialog):
 
                 self.markPlusCoffeeFields(mark_coffee_fields)
                 self.updatePlusSelectedLine()
+                self._refresh_final_coffee()
             except Exception as e: # pylint: disable=broad-except
                 _log.exception(e)
             finally:
@@ -2518,17 +2531,15 @@ class editGraphDlg(ArtisanResizeablDialog):
             titles_to_be_overwritten.append(prev_coffee_label)
         if prev_blend_label is not None:
             titles_to_be_overwritten.append(prev_blend_label)
-        if self.titleedit.currentText() in titles_to_be_overwritten:
-            if self.plus_blend_selected_label is not None:
-                self.titleedit.textEdited(self.plus_blend_selected_label)
-                self.titleedit.setEditText(self.plus_blend_selected_label)
-            elif self.plus_coffee_selected_label is not None:
-                self.titleedit.textEdited(self.plus_coffee_selected_label)
-                self.titleedit.setEditText(self.plus_coffee_selected_label)
-            else:
-                default_title = QApplication.translate('Scope Title', 'Roaster Scope')
-                self.titleedit.textEdited(default_title)
-                self.titleedit.setEditText(default_title)
+        # sans le code du café final, sinon « … AUR » passerait pour un titre tapé à la main
+        old_title, code = plus.final_coffee.split_title(self.titleedit.currentText(), self._final_codes())
+        if old_title in titles_to_be_overwritten:
+            title = (self.plus_blend_selected_label or self.plus_coffee_selected_label
+                or QApplication.translate('Scope Title', 'Roaster Scope'))
+            if code is not None:
+                title = f'{title} {code}' # _refresh_final_coffee le retire si le nouveau café ne l'a pas
+            self.titleedit.textEdited(title)
+            self.titleedit.setEditText(title)
 
     def updateBlendLines(self, blend:plus.stock.BlendStructure) -> None:
         if self.weightinedit.text() != '':
@@ -2723,9 +2734,106 @@ class editGraphDlg(ArtisanResizeablDialog):
             self.plus_amount_replace_selected = None
             self.fillCoffeeData(selected_coffee,prev_coffee_label,prev_blend_label)
         self._refresh_lot_number()
+        self._refresh_final_coffee()
         self.checkWeightIn()
         self.updatePlusSelectedLine()
         self.updateBagCount()
+
+    @staticmethod
+    def _final_codes() -> set[str]:
+        return plus.final_coffee.known_codes(cast('list[Any]', (plus.stock.stock or {}).get('coffees', [])))
+
+    def _refresh_final_coffee(self, from_title:bool = False) -> None:
+        """Propose les cafés finaux du café vert choisi.
+
+        from_title : le titre vient d'ailleurs (ouverture, torréfaction récente),
+        c'est lui qui dit le café final. Sinon le café vert vient de changer et
+        on garde le choix : le blend ne change pas quand on passe d'une origine à l'autre.
+
+        Artisan re-choisit lui-même le café à chaque arrivée du stock : tant que
+        c'est le même café et que rien n'a été choisi ici, le titre fait foi.
+        """
+        if not hasattr(self, 'final_row'):
+            return
+        if self.plus_coffee_selected == self._final_coffee_last and not self.final_changed:
+            from_title = True
+        self._final_coffee_last = self.plus_coffee_selected
+        coffee = plus.stock.getCoffee(self.plus_coffee_selected) if self.plus_coffee_selected else None
+        finals = (coffee.get('finals') if coffee is not None else None) or []
+        self.final_row.setVisible(bool(finals))
+        self._final_label.setVisible(bool(finals))
+        if from_title:
+            selected = plus.final_coffee.resolve(
+                finals, self.aw.qmc.plus_final, self.titleedit.currentText(), self._final_codes())
+        else:
+            current = self.final_row.current
+            selected = None if current is None else next((f for f in finals if f['id'] == current['id']), None)
+        self.final_row.set_finals(finals, plus.entity.slug_from_store_hr_id(self.plus_store_selected), selected)
+        if from_title:
+            self._final_curve_at_start = self._final_curve_id()
+        else:
+            self._update_final_title()
+
+    def _final_curve_id(self) -> str|None:
+        final = self.final_row.current
+        curve = None if final is None else final.get('curve')
+        return None if curve is None else curve['id']
+
+    def _update_final_title(self) -> None:
+        old = self.titleedit.currentText()
+        new = plus.final_coffee.title_for(old, self.final_row.current, self._final_codes())
+        if new != old:
+            self.titleedit.textEdited(new)
+            self.titleedit.setEditText(new)
+
+    @pyqtSlot()
+    def finalCoffeeChanged(self) -> None:
+        self.final_changed = True
+        self.final_own_file = None
+        self._update_final_title()
+
+    @pyqtSlot()
+    def openOwnReference(self) -> None:
+        filename = self.aw.ArtisanOpenFileDialog(msg=t('Ouvrir une courbe', 'Open a curve'), ext='*.alog')
+        if filename:
+            self.final_own_file = filename
+            self.final_row.set_own_file(os.path.splitext(os.path.basename(filename))[0])
+
+    def _apply_final_coffee(self) -> None:
+        """Au OK : enregistre le café final et met sa courbe en fond."""
+        if not hasattr(self, 'final_row'):
+            return
+        final = self.final_row.current
+        self.aw.qmc.plus_final = None if final is None else final['id']
+        self.aw.qmc.plus_final_label = None if final is None else final['label']
+        if self.aw.qmc.timeindex[6] > 0:
+            return # torréfaction finie : sa courbe de fond est celle qui a été suivie
+        if self.final_own_file is not None:
+            self.template_file, self.template_uuid = self.final_own_file, None
+            return
+        if self.aw.qmc.flagstart and not self.final_changed and self.plus_coffee_selected == self._final_coffee_at_start:
+            return # broche en cours : une courbe validée entre-temps attendra la suivante
+        curve = None if final is None else final.get('curve')
+        background = self.aw.qmc.backgroundpath
+        # une référence remplacée depuis dans ZABAWA.plus (Thomas en a validé une autre)
+        outdated = plus.final_coffee.is_reference_path(background) and not plus.final_coffee.is_curve_path(background, curve)
+        if not self.final_changed and self._final_curve_id() == self._final_curve_at_start and not outdated and (
+                curve is None or self.aw.qmc.backgroundprofile is not None):
+            return # rien de neuf : on ne touche pas au fond, que le torréfacteur a pu changer
+        if self.final_row.curve_path is not None:
+            self.template_file, self.template_uuid = self.final_row.curve_path, None
+            return
+        # Pas de courbe pour ce café : ne pas laisser celle du café final d'avant.
+        if plus.final_coffee.is_reference_path(self.aw.qmc.backgroundpath):
+            self.aw.clearbackgroundRedraw()
+        if self.final_row.pending and curve is not None:
+            # OK avant la fin du téléchargement : la courbe s'affiche dès qu'elle arrive
+            signal, wanted = self.aw.loadBackgroundSignal, curve
+            def later() -> None:
+                path = plus.final_coffee.fetch_reference(wanted)
+                if path is not None:
+                    signal.emit(path, True)
+            threading.Thread(target=later, daemon=True).start()
 
     def _refresh_lot_number(self, coffee_dict:'plus.stock.Coffee|None' = None) -> None:
         # Fill the read-only "N° de lot" field from the selected MySpresso coffee
@@ -2922,6 +3030,11 @@ class editGraphDlg(ArtisanResizeablDialog):
                 else:
                     # blend replacements not applied
                     self.updatePlusSelectedLine()
+                # le titre de la torréfaction reprise dit le café final ; sa courbe de référence
+                # passe avant la courbe de la torréfaction reprise
+                self._refresh_final_coffee(from_title=True)
+                self.final_changed = True
+                self.final_own_file = None
 
             self.aw.sendmessage(QApplication.translate('Message',f"Recent roast properties '{self.aw.recentRoastLabel(rr)}' set"))
         self.recentRoastEnabled()
@@ -3181,13 +3294,25 @@ class editGraphDlg(ArtisanResizeablDialog):
             self._mys_store_box_ref = store_box
             id_grid.addWidget(store_box, 2, 4)
 
+        # Row: Café final (café simple ou blend, puis lequel) + sa courbe de référence
+        if hasattr(self, 'plus_coffees_combo'):
+            self._final_label = _field_label(t('Café final', 'Final coffee'))
+            self.final_row = FinalCoffeeRow(self, tok.fg_muted, tok.success_fg)
+            self.final_row.changed.connect(self.finalCoffeeChanged)
+            self.final_row.openFile.connect(self.openOwnReference)
+            # en face des listes, pas au milieu des deux lignes
+            self._final_label.setMinimumHeight(self.final_row.kind_combo.sizeHint().height())
+            id_grid.addWidget(self._final_label, 3, 0, Qt.AlignmentFlag.AlignTop)
+            id_grid.addWidget(self.final_row, 3, 1, 1, 4)
+            self._refresh_final_coffee(from_title=True)
+
         # Row: Grains label + dark card wrapping beansedit
-        id_grid.addWidget(_field_label(QApplication.translate('Label', 'Beans')), 3, 0,
+        id_grid.addWidget(_field_label(QApplication.translate('Label', 'Beans')), 4, 0,
                           Qt.AlignmentFlag.AlignTop)
         # Tightened (was 96) so the dialog fits laptop screens by default.
         self.beansedit.setMinimumHeight(60)
         self.beansedit.setMaximumHeight(140)
-        id_grid.addWidget(_make_grains_card(self.beansedit), 3, 1, 1, 4)
+        id_grid.addWidget(_make_grains_card(self.beansedit), 4, 1, 1, 4)
 
         root.addLayout(id_grid)
 
@@ -6452,6 +6577,9 @@ class editGraphDlg(ArtisanResizeablDialog):
 
         self.aw.qmc.clear_last_picked_event_selection()
         self.aw.eNumberSpinBox.setValue(0)
+
+        if self.aw.plus_account is not None:
+            self._apply_final_coffee()
 
         # load selected recent roast template in the background
         if self.aw.loadbackgroundUUID(self.template_file,self.template_uuid):
