@@ -2775,8 +2775,7 @@ class editGraphDlg(ArtisanResizeablDialog):
             self._update_final_title()
 
     def _final_curve_id(self) -> str|None:
-        final = self.final_row.current
-        curve = None if final is None else final.get('curve')
+        curve = plus.final_coffee.validated_curve(self.final_row.current)
         return None if curve is None else curve['id']
 
     def _update_final_title(self) -> None:
@@ -2813,7 +2812,7 @@ class editGraphDlg(ArtisanResizeablDialog):
             return
         if self.aw.qmc.flagstart and not self.final_changed and self.plus_coffee_selected == self._final_coffee_at_start:
             return # broche en cours : une courbe validée entre-temps attendra la suivante
-        curve = None if final is None else final.get('curve')
+        curve = plus.final_coffee.validated_curve(final)
         background = self.aw.qmc.backgroundpath
         # une référence remplacée depuis dans ZABAWA.plus (Thomas en a validé une autre)
         outdated = plus.final_coffee.is_reference_path(background) and not plus.final_coffee.is_curve_path(background, curve)

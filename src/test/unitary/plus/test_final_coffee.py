@@ -179,3 +179,14 @@ class TestTelechargement:
     def test_hors_ligne_sans_copie(self, monkeypatch: pytest.MonkeyPatch) -> None:
         _connexion(monkeypatch, lambda _url: None)
         assert fc.fetch_reference(CURVE) is None
+
+
+def test_seule_une_courbe_validee_compte() -> None:
+    curve: fc.FinalCurve = {'id': '0b6e8a52-1d5a-4c55-9b7e-0a4c2f1d3e10', 'label': 'COLAUR1912D'}
+    final: fc.FinalCoffee = {'id': 'f:aurore', 'label': 'Aurore', 'kind': 'blend'}
+    assert fc.validated_curve(None) is None
+    assert fc.validated_curve(final) is None
+    assert fc.validated_curve({**final, 'curve': curve}) is None # vieux serveur, qui ne dit rien
+    assert fc.validated_curve({**final, 'curve': {**curve, 'validated': False}}) is None
+    ok: fc.FinalCurve = {**curve, 'validated': True}
+    assert fc.validated_curve({**final, 'curve': ok}) == ok

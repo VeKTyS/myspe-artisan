@@ -12,11 +12,13 @@ from artisanlib.myspresso_i18n import set_locale
 from plus import final_coffee as fc
 
 PA: fc.FinalCoffee = {'id': 'f:pa', 'label': 'Café du Parc', 'kind': 'simple', 'code': 'PA',
-    'curve': {'id': '0b6e8a52-1d5a-4c55-9b7e-0a4c2f1d3e11', 'label': 'COLPA2010D'}}
+    'curve': {'id': '0b6e8a52-1d5a-4c55-9b7e-0a4c2f1d3e11', 'label': 'COLPA2010D', 'validated': True}}
 RN: fc.FinalCoffee = {'id': 'f:rn', 'label': 'Restaurant Nova', 'kind': 'simple', 'code': 'RN'}
 AURORE: fc.FinalCoffee = {'id': 'f:aurore', 'label': 'Aurore', 'kind': 'blend', 'code': 'AUR',
-    'curve': {'id': '0b6e8a52-1d5a-4c55-9b7e-0a4c2f1d3e10', 'label': 'COLAUR1912D'}}
+    'curve': {'id': '0b6e8a52-1d5a-4c55-9b7e-0a4c2f1d3e10', 'label': 'COLAUR1912D', 'validated': True}}
 FINALS = [PA, RN, AURORE]
+# la même, que Thomas n'a pas encore validée
+DRAFT: fc.FinalCoffee = {**AURORE, 'curve': {**AURORE['curve'], 'validated': False}}
 
 
 @pytest.fixture(scope='module')
@@ -60,12 +62,21 @@ def test_un_seul_blend_est_choisi_sans_question(row: FinalCoffeeRow) -> None:
     assert changes == [1]
     _wait(lambda: not row.pending)
     assert row.curve_path == '/ref/COLAUR1912D.alog'
-    assert row.status.text() == 'Courbe COLAUR1912D, pas encore validée par Thomas'
+    assert row.status.text() == 'Courbe COLAUR1912D, validée par Thomas'
+    assert row.open_button.isHidden() # validée : rien d'autre à choisir
+
+
+def test_pas_validee_elle_n_est_ni_chargee_ni_proposee(row: FinalCoffeeRow) -> None:
+    row.set_finals([PA, RN, DRAFT], None, DRAFT)
+    assert not row.pending
+    assert row.curve_path is None
+    assert row.status.text() == 'Pas encore de courbe validée par Thomas'
+    assert row.status.toolTip() == ''
+    assert not row.open_button.isHidden()
 
 
 def test_thomas_valide_pendant_que_la_fenetre_est_ouverte(row: FinalCoffeeRow) -> None:
-    row.set_finals(FINALS, None, AURORE)
-    _wait(lambda: not row.pending)
+    row.set_finals([PA, RN, DRAFT], None, DRAFT)
     grey = row.status.styleSheet()
     # le stock rafraîchi apporte la nouvelle courbe, au nom de fichier très long
     label = '20001 30-11-2026 15h42 ALTURA WASHED 2026 - Futs de Cafe Bio'
@@ -85,7 +96,7 @@ def test_sans_courbe_on_le_dit_et_on_oublie_la_precedente(row: FinalCoffeeRow) -
     row.final_combo.activated.emit(2)
     assert row.current == RN
     assert row.curve_path is None
-    assert row.status.text() == 'Pas encore de courbe de référence'
+    assert row.status.text() == 'Pas encore de courbe validée par Thomas'
     assert not row.open_button.isHidden()
 
 
@@ -112,11 +123,19 @@ def test_la_courbe_de_l_ordinateur_survit_a_l_arrivee_du_stock(row: FinalCoffeeR
     assert row.status.text() == ''
 
 
+def test_rechoisir_le_cafe_oublie_la_courbe_de_l_ordinateur(row: FinalCoffeeRow) -> None:
+    row.kind_combo.activated.emit(1)
+    row.final_combo.activated.emit(2)
+    row.set_own_file('Ma courbe')
+    row.final_combo.activated.emit(2)
+    assert row.status.text() == 'Pas encore de courbe validée par Thomas'
+
+
 def test_en_anglais(row: FinalCoffeeRow) -> None:
     set_locale('en')
     try:
         row.set_finals(FINALS, None, RN)
         assert row.kind_combo.currentText() == 'Single coffee'
-        assert row.status.text() == 'No reference curve yet'
+        assert row.status.text() == 'No curve approved by Thomas yet'
     finally:
         set_locale('fr')
