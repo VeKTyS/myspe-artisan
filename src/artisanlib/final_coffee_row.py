@@ -4,6 +4,9 @@
 # La ligne « Café final » des Propriétés de la torréfaction : café simple ou
 # blend, puis lequel. Une question à la fois : la seconde liste n'apparaît
 # qu'après la première. Les règles sont dans plus/final_coffee.py.
+#
+# Seule une courbe validée par Thomas se charge, et toute seule. Sinon, le
+# torréfacteur ouvre la sienne.
 
 import logging
 import threading
@@ -110,12 +113,13 @@ class FinalCoffeeRow(QWidget):
 
     @pyqtSlot(int)
     def _final_activated(self, n:int) -> None:
+        self._own_name = None # la fenêtre l'oublie aussi (finalCoffeeChanged)
         self._select(None if n < 1 else self._shown[n-1])
         self.changed.emit()
 
     def _select(self, final:fc.FinalCoffee|None) -> None:
-        old = None if self.current is None else self.current.get('curve')
-        curve = None if final is None else final.get('curve')
+        old = fc.validated_curve(self.current)
+        curve = fc.validated_curve(final)
         if final is None or self.current is None or final['id'] != self.current['id']:
             self._own_name = None
         self.current = final
@@ -137,7 +141,7 @@ class FinalCoffeeRow(QWidget):
 
     @pyqtSlot(str, str)
     def _on_fetched(self, curve_id:str, path:str) -> None:
-        curve = None if self.current is None else self.current.get('curve')
+        curve = fc.validated_curve(self.current)
         if curve is None or curve['id'] != curve_id:
             return # réponse d'un choix précédent
         self.pending = False
@@ -150,7 +154,7 @@ class FinalCoffeeRow(QWidget):
         return name if len(name) <= 26 else f'{name[:25].rstrip()}…'
 
     def _refresh_status(self) -> None:
-        curve = None if self.current is None else self.current.get('curve')
+        curve = fc.validated_curve(self.current)
         text = ''
         name = ''
         valid = False
@@ -159,18 +163,16 @@ class FinalCoffeeRow(QWidget):
                 name = self._own_name
                 text = t('Courbe {0}', 'Curve {0}').format(self._short(name))
             elif curve is None:
-                text = t('Pas encore de courbe de référence', 'No reference curve yet')
+                text = t('Pas encore de courbe validée par Thomas', 'No curve approved by Thomas yet')
             else:
                 name = curve['label']
                 if self.pending:
                     text = t('Courbe {0}, chargement…', 'Curve {0}, loading…')
                 elif self.curve_path is None:
                     text = t('Courbe {0} indisponible', 'Curve {0} unavailable')
-                elif curve.get('validated', False):
+                else:
                     valid = True
                     text = t('Courbe {0}, validée par Thomas', 'Curve {0}, approved by Thomas')
-                else:
-                    text = t('Courbe {0}, pas encore validée par Thomas', 'Curve {0}, not yet approved by Thomas')
                 text = text.format(self._short(name))
         self.status.setText(text)
         self.status.setToolTip(name)

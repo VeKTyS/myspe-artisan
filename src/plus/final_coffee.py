@@ -118,6 +118,12 @@ def is_reference_path(path: str | None) -> bool:
         return False
 
 
+def validated_curve(final: FinalCoffee | None) -> FinalCurve | None:
+    """La courbe à suivre : seulement si Thomas l'a validée. Sinon le torréfacteur ouvre la sienne."""
+    curve = None if final is None else final.get('curve')
+    return curve if curve is not None and curve.get('validated', False) else None
+
+
 def is_curve_path(path: str | None, curve: FinalCurve | None) -> bool:
     """Le fond affiché est-il cette courbe-là, et pas une référence remplacée depuis ?"""
     return bool(path) and curve is not None and Path(str(path)).parent.name == curve['id'].lower()
