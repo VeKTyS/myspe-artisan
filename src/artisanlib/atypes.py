@@ -156,6 +156,9 @@ class ProfileData(TypedDict, total=False):
     plus_coffee: str
     plus_coffee_label: str
     plus_blend_label: str
+    # Café final choisi (id et nom ZABAWA.plus, voir plus/final_coffee.py)
+    plus_final: str
+    plus_final_label: str
     # Batch number textuel de repli ('#42bis'), écrit quand Artisan n'a pas
     # attribué de roastbatchnr. Lu par le serveur juste après roastbatchnr.
     batchnumber: str

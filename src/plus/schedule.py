@@ -2995,6 +2995,8 @@ class ScheduleWindow(ArtisanResizeablDialog): # pyright:ignore[reportGeneralType
         self.aw.qmc.plus_store_label = None
         self.aw.qmc.plus_coffee = None
         self.aw.qmc.plus_coffee_label = None
+        self.aw.qmc.plus_final = None
+        self.aw.qmc.plus_final_label = None
         self.aw.qmc.plus_blend_label = None
         self.aw.qmc.plus_blend_spec = None
         self.aw.qmc.plus_blend_spec_labels = None
