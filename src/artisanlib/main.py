@@ -15018,6 +15018,9 @@ class ApplicationWindow(QMainWindow):
                 names2x = [decodeLocalStrict(x) for x in profile.get('extraname2',[])]
                 self.qmc.temp1B,self.qmc.temp2B,self.qmc.timeB, self.qmc.temp1BX, self.qmc.temp2BX = t1,t2,tb,[numpy.array(tx) for tx in t1x],[numpy.array(tx) for tx in t2x]
                 self.qmc.abs_timeB = tb.copy()  #invariant copy of timeB
+                # le ROR gardé en mémoire est celui de la courbe d'avant : vidé, il est
+                # recalculé au prochain dessin (smoothETBTBkgnd), même sans recalcul demandé
+                self.qmc.delta1B, self.qmc.delta2B = [], []
                 self.qmc.extratimexB = timex
 
                 if 'extraDelta1' in profile:
@@ -26319,6 +26322,7 @@ class ApplicationWindow(QMainWindow):
         self.qmc.roastbatchprefixB = ''
         self.qmc.roastbatchposB = 1
         self.qmc.temp1B, self.qmc.temp2B, self.qmc.temp1BX, self.qmc.temp2BX, self.qmc.timeB = [],[],[],[],[]
+        self.qmc.delta1B, self.qmc.delta2B = [], [] # plus de courbe de fond : plus de ROR non plus
         # smoothed versions of the background courves
         self.qmc.stemp1B = numpy.empty(0)
         self.qmc.stemp2B = numpy.empty(0)

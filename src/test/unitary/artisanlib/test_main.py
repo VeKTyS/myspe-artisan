@@ -113,7 +113,7 @@ import tempfile
 from pathlib import Path
 from collections.abc import Generator
 from typing import Any
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 import numpy as np
 import pytest
@@ -3822,3 +3822,77 @@ class TestFileUtilities:
 
         # Assert
         assert result == 'clean_filename.txt'
+
+
+class TestBackgroundRoRCache:
+    """Le ROR de la courbe de fond est gardé en mémoire (delta1B, delta2B).
+
+    Il n'est recalculé que s'il est vide : il doit donc être vidé dès que la
+    courbe de fond change. Sinon le ROR de la courbe d'avant reste, n'a plus
+    le bon nombre de points, et n'est plus tracé.
+    """
+
+    @staticmethod
+    def _window() -> tuple[ApplicationWindow, MagicMock]:
+        qmc = MagicMock()
+        qmc.mode = 'C'
+        qmc.timex = []
+        qmc.interpolateDropsflag = False
+        qmc.xtcurveidx = 0
+        qmc.ytcurveidx = 0
+        qmc.loadalarmsfrombackground = False
+        qmc.phasesfromBackgroundflag = False
+        qmc.setBatchSizeFromBackground = False
+        # le ROR d'une courbe précédente, de 3 points
+        qmc.delta1B = [None, 12.0, 11.0]
+        qmc.delta2B = [None, 9.0, 8.0]
+        aw = ApplicationWindow.__new__(ApplicationWindow)
+        aw.qmc = qmc
+        aw.nLCDS = 4
+        aw.extraDelta1 = [False] * 4
+        aw.extraDelta2 = [False] * 4
+        aw.curFile = None
+        aw.schedule_window = None
+        aw.pidcontrol = Mock(loadRampSoakFromBackground=False, loadpidfrombackground=False)
+        aw.validateProfileDict = Mock(side_effect=lambda profile, **_: profile)  # type: ignore[method-assign]
+        aw.orderBackgroundEvents = Mock()  # type: ignore[method-assign]
+        aw.compute_auc_background = Mock(return_value=0.0)  # type: ignore[method-assign]
+        aw.autoAdjustAxis = Mock()  # type: ignore[method-assign]
+        aw.sendmessage = Mock()  # type: ignore[method-assign]
+        return aw, qmc
+
+    def test_loadbackground_forgets_the_ror_of_the_previous_curve(self, tmp_path: Path) -> None:
+        profile: dict[str, Any] = {
+            'mode': 'C',
+            'title': 'COLAUR1912D',
+            'timex': [0.0, 5.0, 10.0, 15.0, 20.0],
+            'temp1': [230.0, 232.0, 236.0, 241.0, 247.0],
+            'temp2': [145.0, 120.0, 98.0, 80.0, 68.0],
+            'timeindex': [0, 0, 0, 0, 0, 0, 4, 0],
+            'samplinginterval': 5.0,
+            'weight': [30.0, 0.0, 'Kg'],
+            'specialevents': [], 'specialeventstype': [], 'specialeventsvalue': [], 'specialeventsStrings': [],
+            'flavors': [5.0] * 9,
+        }
+        path = tmp_path / 'COLAUR1912D.alog'
+        path.write_text(repr(profile), encoding='utf-8')
+        aw, qmc = self._window()
+
+        aw.loadbackground(str(path))
+
+        # la nouvelle courbe est en place, et le chargement est allé au bout
+        assert qmc.timeB == profile['timex']
+        assert qmc.backgroundpath == str(path)
+        qmc.adderror.assert_not_called()
+        # son ROR sera recalculé au prochain dessin
+        assert qmc.delta1B == []
+        assert qmc.delta2B == []
+
+    def test_deleteBackground_forgets_the_ror(self) -> None:
+        aw, qmc = self._window()
+
+        aw.deleteBackground()
+
+        assert qmc.timeB == []
+        assert qmc.delta1B == []
+        assert qmc.delta2B == []
