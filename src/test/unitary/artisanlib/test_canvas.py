@@ -1677,3 +1677,52 @@ class TestFindTextGap:
         # Assert
         assert isinstance(ystep_down, int)
         assert isinstance(ystep_up, int)
+
+
+class TestBackgroundRoRCache:
+    """Le ROR de la courbe de fond (delta1B, delta2B) est gardé en mémoire."""
+
+    @staticmethod
+    def _canvas(points: int) -> 'tgraphcanvas':
+        canvas = create_test_canvas()
+        for name in ('smoothETBTBkgnd', 'recomputeDeltas', 'computeDeltas', 'smooth_list'):
+            setattr(canvas, name, getattr(tgraphcanvas, name).__get__(canvas, tgraphcanvas))
+        canvas.arrayRoR = tgraphcanvas.arrayRoR
+        canvas.flagon = False
+        canvas.DeltaETBflag = False
+        canvas.DeltaBTBflag = True
+        # une courbe de fond : un point toutes les 5 s, BT qui monte de 0,5 °C par point
+        canvas.timeB = [5.0 * i for i in range(points)]
+        canvas.temp1B = [230.0 + i for i in range(points)]
+        canvas.temp2B = [100.0 + 0.5 * i for i in range(points)]
+        canvas.stemp1B = np.array(canvas.temp1B)
+        canvas.stemp2B = np.array(canvas.temp2B)
+        canvas.timeindexB = [0, 0, 0, 0, 0, 0, points - 1, 0]
+        canvas.background_profile_sampling_interval = 5.0
+        canvas.deltaETspan = 20
+        canvas.deltaBTspan = 20
+        # ni lissage ni filtre : le ROR attendu se calcule de tête
+        canvas.interpolateDropsflag = False
+        canvas.filterDropOuts = False
+        canvas.curvefilter = 1
+        canvas.deltaETfilter = 1
+        canvas.deltaBTfilter = 1
+        canvas.polyfitRoRcalc = False
+        canvas.DeltaETfunction = ''
+        canvas.DeltaBTfunction = ''
+        canvas.RoRlimitFlag = False
+        return canvas
+
+    def test_empty_cache_is_recomputed_on_a_plain_redraw(self) -> None:
+        """Vidé au chargement d'une courbe, le ROR revient au dessin suivant, même sans recalcul demandé."""
+        canvas = self._canvas(40)
+        canvas.delta1B = []
+        canvas.delta2B = []
+
+        canvas.smoothETBTBkgnd(False, False)  # comme au OK des Propriétés : recomputeAllDeltas=False
+
+        canvas.adderror.assert_not_called()
+        # même nombre de points que la courbe : c'est la condition pour être tracé
+        assert len(canvas.delta2B) == len(canvas.timeB)
+        # 0,5 °C toutes les 5 s = 6 °C/min
+        assert canvas.delta2B[25] == pytest.approx(6.0)
