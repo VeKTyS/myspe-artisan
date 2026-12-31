@@ -2805,7 +2805,8 @@ class editGraphDlg(ArtisanResizeablDialog):
         final = self.final_row.current
         self.aw.qmc.plus_final = None if final is None else final['id']
         self.aw.qmc.plus_final_label = None if final is None else final['label']
-        if self.aw.qmc.timeindex[6] > 0:
+        chosen = self.final_changed or self.final_own_file is not None
+        if plus.final_coffee.keeps_followed_curve(self.aw.qmc.timeindex[6] > 0, self.aw.qmc.flagstart, chosen):
             return # torréfaction finie : sa courbe de fond est celle qui a été suivie
         if self.final_own_file is not None:
             self.template_file, self.template_uuid = self.final_own_file, None

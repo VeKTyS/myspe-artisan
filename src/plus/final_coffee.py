@@ -124,6 +124,17 @@ def validated_curve(final: FinalCoffee | None) -> FinalCurve | None:
     return curve if curve is not None and curve.get('validated', False) else None
 
 
+def keeps_followed_curve(drop_done: bool, recording: bool, chosen: bool) -> bool:
+    """Une broche terminée garde en fond la courbe qu'elle a suivie.
+
+    Cette courbe est enregistrée avec la broche et envoyée à ZABAWA.plus : la
+    changer ferait croire qu'une autre a été suivie. Sauf quand l'enregistrement
+    est arrêté et que le torréfacteur en choisit une lui-même (un autre café
+    final, ou sa courbe) : il prépare la broche suivante.
+    """
+    return drop_done and (recording or not chosen)
+
+
 def is_curve_path(path: str | None, curve: FinalCurve | None) -> bool:
     """Le fond affiché est-il cette courbe-là, et pas une référence remplacée depuis ?"""
     return bool(path) and curve is not None and Path(str(path)).parent.name == curve['id'].lower()

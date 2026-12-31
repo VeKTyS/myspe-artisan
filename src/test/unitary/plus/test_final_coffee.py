@@ -190,3 +190,21 @@ def test_seule_une_courbe_validee_compte() -> None:
     assert fc.validated_curve({**final, 'curve': {**curve, 'validated': False}}) is None
     ok: fc.FinalCurve = {**curve, 'validated': True}
     assert fc.validated_curve({**final, 'curve': ok}) == ok
+
+
+class TestBrocheTerminee:
+    """Une broche terminée garde la courbe qu'elle a suivie, sauf quand on prépare la suivante."""
+
+    def test_sans_vidage_rien_n_est_garde(self) -> None:
+        assert not fc.keeps_followed_curve(drop_done=False, recording=True, chosen=False)
+        assert not fc.keeps_followed_curve(drop_done=False, recording=False, chosen=True)
+
+    def test_tant_que_l_enregistrement_tourne_elle_garde_sa_courbe(self) -> None:
+        # refroidissement : ce qu'on change dans Propriétés corrige encore cette broche
+        assert fc.keeps_followed_curve(drop_done=True, recording=True, chosen=True)
+
+    def test_enregistrement_arrete_un_choix_prepare_la_broche_suivante(self) -> None:
+        assert not fc.keeps_followed_curve(drop_done=True, recording=False, chosen=True)
+
+    def test_enregistrement_arrete_sans_choix_on_ne_touche_a_rien(self) -> None:
+        assert fc.keeps_followed_curve(drop_done=True, recording=False, chosen=False)
